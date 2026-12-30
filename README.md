@@ -68,3 +68,78 @@ CI installs pinned dependencies and runs pure-core tests, injected Airtable tran
 5. Expand analytics and ML validation with study-appropriate statistical plans, a locked external validation set, independent clinical review and approved dataset sharing.
 
 No production Airtable base or Supabase project is created or changed by this release.
+
+## Central Supabase research workspace (persistent synthetic test environment)
+
+A dedicated Supabase PostgreSQL project in Mumbai was authorized for synthetic
+research testing. The SQL migration files in `database/` create the protected
+schema; `verify_permissions.sql` contains rollback-only SQL permission tests.
+The project is separate from EMC Rx Templates and all existing projects.
+
+Set deployment secrets (the project URL and publishable key are obtained from
+Supabase Settings → API Keys; do not use a secret or service-role key):
+
+```toml
+ENABLE_SUPABASE_WORKSPACE = true
+SUPABASE_URL = "https://uefzdzagsryuflramqcq.supabase.co"
+SUPABASE_PUBLISHABLE_KEY = "sb_publishable_..."
+```
+
+Choose **Supabase research workspace** in Streamlit. The demo workspace remains
+independent and is not automatically migrated.
+
+### Initial administrator and investigator onboarding
+
+1. In the dedicated project's Authentication → Users page, invite the intended
+   administrator. The user must confirm their account and configure a password
+   using the authorized Auth workflow; never share a password in chat.
+2. With exactly one intended, confirmed user, run `database/bootstrap_admin.sql`
+   as the database owner after substituting the administrator's email. This is a
+   one-time bootstrap that refuses to run if an active administrator exists.
+3. The administrator signs into Streamlit, approves additional confirmed user
+   UUIDs in Administration, and assigns their study-specific roles. Clinician
+   verification is an administrator-attested flag, not automated credential
+   verification. Admin accounts cannot modify their own authorization; appoint
+   a second administrator for separation of duties and recovery.
+
+| Role | Permissions |
+|---|---|
+| Administrator | Approve/disable accounts, attest clinician status, assign/revoke study roles, view study metadata/audit. No automatic record access. |
+| Investigator | Create a study when enabled, collect/edit/submit drafts, reopen approved records with reason, inspect history, publish reviewed releases. |
+| Data-entry operator | View assigned study records, add/edit drafts and submit for review; no approval, protected history or dataset publication. |
+| Clinician reviewer | Independently approve/return submitted records; review history and export assigned releases. Must have administrator-verified clinician flag; cannot review own created/edited/submitted records. |
+
+### Durable workflow
+
+Each change runs through a checked database transaction and appends a record
+revision plus audit event. Server-side schema checks, unique study/subject/visit
+identity and expected-revision checks prevent common invalid or conflicting
+writes. Reviewer decisions record Auth UUID, time, revision and note. A dataset
+release references immutable approved record revisions, stores a SHA-256
+content digest and re-verifies it on export. Reopening/correcting a record does
+not change an older release. The cloud UI reads fresh data each interaction and
+has a refresh action; synchronization is not realtime/offline. The DB role
+has SELECT grants only, with mutation functions restricted to authenticated
+users and independently authorized inside a private schema. RLS covers all
+nine data tables. Session expiry/revocation checks and approved accounts are
+database-enforced; no user-editable Auth metadata authorizes a role.
+
+### Current release gates
+
+This is **synthetic staging**, not production clearance. No real data import
+is authorized. The prototype uses an explicit SYN- subject code and forbids
+common identifying field names, which is not comprehensive de-identification.
+Schema version 1 is immutable; new schema evolution UI, central bulk CSV
+migration and cloud ML training are future features. The existing synthetic
+demo retains its builder, CSV import, and ML lab. Audit history is append-only
+for application users, not cryptographically tamper-proof against database
+owners. The export event records preparation, not physical download; arbitrary
+authorized SELECTs do not generate custom export events. Institutional SSO/MFA,
+credential verification, independent security testing, backup/PITR drills,
+retention policies and ethics/privacy approvals are remaining production gates.
+
+The cloud adapter uses the Auth REST endpoint and Supabase Data API directly
+with HTTPS and per-session short-lived access tokens; no service-role secret
+or shared client cache, no extra package dependency. Login uses email/password
+and a confirmed approved account. The UI is not publicly deployed by this
+upgrade; configure a private Streamlit deployment after administrator onboarding.

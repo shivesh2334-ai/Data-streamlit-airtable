@@ -1,0 +1,13 @@
+begin;
+create index emc_study_creator_idx on public.emc_studies(created_by);
+create index emc_member_assigner_idx on public.emc_study_members(assigned_by);
+create index emc_schema_creator_idx on public.emc_schema_versions(created_by);
+create index emc_record_creator_idx on public.emc_records(created_by);
+create index emc_record_updater_idx on public.emc_records(updated_by);
+create index emc_record_editor_idx on public.emc_records(data_edited_by);
+create index emc_record_schema_idx on public.emc_records(study_id,schema_version);
+create index emc_version_schema_idx on public.emc_record_versions(study_id,schema_version);
+create index emc_version_actor_idx on public.emc_record_versions(actor_id);
+create index emc_review_reviewer_idx on public.emc_reviews(reviewer_id);
+create index emc_release_creator_idx on public.emc_dataset_versions(created_by);
+commit;

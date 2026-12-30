@@ -1,5 +1,6 @@
 """Browserless Streamlit AppTest smoke tests; skipped only if Streamlit is absent."""
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 try:
     from streamlit.testing.v1 import AppTest
@@ -39,5 +40,19 @@ class StreamlitSmoke(unittest.TestCase):
         at.run()
         self.assertFalse(at.exception)
         self.assertIn("100",[x.value for x in at.metric])
+
+    def test_cloud_configuration_fails_closed(self):
+        with patch.dict("os.environ",{"ENABLE_SUPABASE_WORKSPACE":"true","SUPABASE_URL":"","SUPABASE_PUBLISHABLE_KEY":""}):
+            at=self.app()
+            at.sidebar.radio[0].set_value("Supabase research workspace").run()
+            self.assertFalse(at.exception)
+            self.assertTrue(at.error)
+    def test_cloud_login_screen(self):
+        with patch.dict("os.environ",{"ENABLE_SUPABASE_WORKSPACE":"true","SUPABASE_URL":"https://abcdefghijklmnopqrst.supabase.co","SUPABASE_PUBLISHABLE_KEY":"sb_publishable_test"}):
+            at=self.app()
+            at.sidebar.radio[0].set_value("Supabase research workspace").run()
+            self.assertFalse(at.exception)
+            self.assertTrue(any(x.label=="Sign in" for x in at.button))
+            self.assertFalse(any(x.label=="Save central draft" for x in at.button))
 
 if __name__=="__main__": unittest.main()

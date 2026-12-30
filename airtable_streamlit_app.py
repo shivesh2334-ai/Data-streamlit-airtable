@@ -95,7 +95,17 @@ if "notice" in st.session_state: st.success(st.session_state.pop("notice"))
 
 mode_choices=["Synthetic research workspace"]
 if enabled("ENABLE_AIRTABLE_STAGING"): mode_choices.append("Airtable staging")
+if enabled("ENABLE_SUPABASE_WORKSPACE"): mode_choices.append("Supabase research workspace")
 mode=st.sidebar.radio("Workspace",mode_choices)
+
+if mode=="Supabase research workspace":
+    from cloud_workspace import render
+    from supabase_backend import CloudError
+    try:
+        render(setting, fields_form, display)
+    except CloudError as exc:
+        st.error(str(exc))
+    st.stop()
 
 if mode=="Airtable staging":
     st.subheader("Airtable · AMR staging")

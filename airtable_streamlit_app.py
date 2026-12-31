@@ -14,6 +14,7 @@ from research_core import (AMR, META, UNKNOWN, FIELD_TYPES, Field, Study, Store,
     ValidationError, binary_summary, csv_bytes, export_data, import_template,
     quality, seed, is_missing, validate)
 from airtable_backend import Airtable, AirtableError, legacy_fields
+from heart_failure_fixture import load_heart_failure_registry
 
 st.set_page_config(page_title="EMC Clinical Research Data Studio",page_icon="🧬",layout="wide")
 st.title("EMC Clinical Research Data Studio")
@@ -88,8 +89,10 @@ def toast(message):
     st.rerun()
 
 if "store" not in st.session_state:
-    st.session_state.store=Store()
-    seed(st.session_state.store,"amr",125)
+    initial_store=Store()
+    seed(initial_store,"amr",125)
+    load_heart_failure_registry(initial_store)
+    st.session_state.store=initial_store
 store=st.session_state.store
 if "notice" in st.session_state: st.success(st.session_state.pop("notice"))
 
@@ -180,7 +183,7 @@ if mode=="Airtable staging":
     st.stop()
 
 # Session-local demo navigation.
-study_key=st.sidebar.selectbox("Study",list(store.studies),format_func=lambda k:store.studies[k].title)
+study_key=st.sidebar.selectbox("Study",list(store.studies),index=list(store.studies).index("heart_failure"),format_func=lambda k:store.studies[k].title)
 study=store.studies[study_key]
 records=store.records[study_key]
 page=st.sidebar.radio("Research workspace",["Overview","Study builder","Data collection","Dataset manager","Quality & review","Analytics","ML laboratory","Export centre"])
@@ -196,8 +199,12 @@ if page=="Overview":
     c[1].metric("Subjects",len({r["subject_code"] for r in records}))
     c[2].metric("Reviewed (demo)",sum(r["status"]=="Reviewed" for r in records))
     c[3].metric("Drafts",sum(r["status"]=="Draft" for r in records))
-    st.markdown("### Recent records")
-    display([{k:r[k] for k in ("subject_code","visit_code","status","revision","updated_at")} for r in records[-10:][::-1]])
+    st.markdown("### Registry preview" if study_key=="heart_failure" else "### Recent records")
+    if study_key=="heart_failure":
+        display([{k:r.get(k) for k in ("subject_code","Age","Sex","HF_Phenotype","LVEF","NYHA","NT_proBNP","eGFR","status")} for r in records[:12]])
+        st.caption("Open Dataset manager to view all records and variables, or Export centre to download the synthetic cohort.")
+    else:
+        display([{k:r[k] for k in ("subject_code","visit_code","status","revision","updated_at")} for r in records[-10:][::-1]])
     st.markdown("### Study variables")
     display([{"Variable":f.key,"Label":f.label,"Type":f.kind,"Required":f.required,"Group":f.group} for f in study.fields])
 

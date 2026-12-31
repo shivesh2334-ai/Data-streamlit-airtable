@@ -17,7 +17,7 @@ python -m pip install -r requirements.txt
 streamlit run airtable_streamlit_app.py
 ```
 
-The AMR demo initializes 125 synthetic records (100 marked reviewed in demo). Other templates are heart failure and hypertension. Use **Overview → Generate 125 synthetic records** on an empty study. For own studies, use Study builder, define variables before data entry, and choose the study in the sidebar.
+The default Heart failure registry initializes the uploaded fictional cohort (200 records, 28 variables, all drafts) from the bundled synthetic snapshot. This static snapshot is independent of the persistent Supabase study: local demo edits and review actions never synchronize. The AMR demo still initializes 125 synthetic records (100 marked reviewed in demo); the hypertension template remains available. Use **Overview → Generate 125 synthetic records** on an empty study. For own studies, use Study builder, define variables before data entry, and choose the study in the sidebar.
 
 ## Modules
 

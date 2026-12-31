@@ -17,6 +17,11 @@ class StreamlitSmoke(unittest.TestCase):
         return at
     def test_default_overview(self):
         at=self.app()
+        self.assertEqual(at.sidebar.selectbox[0].value,"heart_failure")
+        self.assertEqual([x.value for x in at.metric],["200","200","0","200"])
+        self.assertEqual(len(at.session_state["store"].studies["heart_failure"].fields),28)
+        at.sidebar.selectbox[0].set_value("amr").run()
+        self.assertFalse(at.exception)
         self.assertIn("125",[x.value for x in at.metric])
         self.assertIn("100",[x.value for x in at.metric])
     def test_all_pages(self):
@@ -26,6 +31,7 @@ class StreamlitSmoke(unittest.TestCase):
             self.assertFalse(at.exception, page)
     def test_no_untouched_submission(self):
         at=self.app()
+        at.sidebar.selectbox[0].set_value("amr").run()
         at.sidebar.radio[1].set_value("Data collection").run()
         confirmed=next(x for x in at.checkbox if "confirm these data" in x.label)
         confirmed.check()
@@ -35,11 +41,21 @@ class StreamlitSmoke(unittest.TestCase):
         self.assertEqual(len(at.session_state["store"].records["amr"]),125)
     def test_export_page_survives_rerun(self):
         at=self.app()
+        at.sidebar.selectbox[0].set_value("amr").run()
         at.sidebar.radio[1].set_value("Export centre").run()
         self.assertFalse(at.exception)
         at.run()
         self.assertFalse(at.exception)
         self.assertIn("100",[x.value for x in at.metric])
+
+    def test_heart_failure_snapshot_export(self):
+        at=self.app()
+        at.sidebar.radio[1].set_value("Export centre").run()
+        self.assertFalse(at.exception)
+        self.assertIn("0",[x.value for x in at.metric])
+        next(x for x in at.radio if x.label=="Export cohort").set_value("All records (includes drafts)").run()
+        self.assertFalse(at.exception)
+        self.assertIn("200",[x.value for x in at.metric])
 
     def test_cloud_configuration_fails_closed(self):
         with patch.dict("os.environ",{"ENABLE_SUPABASE_WORKSPACE":"true","SUPABASE_URL":"","SUPABASE_PUBLISHABLE_KEY":""}):
